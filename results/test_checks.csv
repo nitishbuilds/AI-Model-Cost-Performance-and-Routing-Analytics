@@ -1,0 +1,2 @@
+split,exact_duplicates,invalid_telemetry,null_task_name,null_query,null_ground_truth,null_metric,null_choices,null_task_id,null_model_name,null_response,null_token_num,null_input_tokens,null_output_tokens,null_response_time,null_performance,null_embedding_id
+test,0,0,0,0,0,0,19422,46800,0,0,0,0,0,0,0,0

@@ -1,0 +1,68 @@
+{
+  "revision": "ea4b6e1b29d9a734f55f0a637baf326bad6aa681",
+  "api": "https://huggingface.co/api/datasets/ulab-ai/xRouteBench/revision/ea4b6e1b29d9a734f55f0a637baf326bad6aa681",
+  "files": {
+    "train": {
+      "url": "https://huggingface.co/datasets/ulab-ai/xRouteBench/resolve/ea4b6e1b29d9a734f55f0a637baf326bad6aa681/llmrouter_generic/train.parquet",
+      "sha256": "6ae53d6b619396271e345a242bd32c253fc9796a45a75d3c122ad74843f8a7ef",
+      "rows": 80802,
+      "bytes": 10917678,
+      "retrieval_utc": "2026-12-20T02:49:48.980278+00:00",
+      "schema": {
+        "task_name": "string",
+        "query": "string",
+        "ground_truth": "string",
+        "metric": "string",
+        "choices": "string",
+        "task_id": "string",
+        "model_name": "string",
+        "response": "string",
+        "token_num": "int64",
+        "input_tokens": "int64",
+        "output_tokens": "int64",
+        "response_time": "double",
+        "performance": "double",
+        "embedding_id": "int64"
+      }
+    },
+    "test": {
+      "url": "https://huggingface.co/datasets/ulab-ai/xRouteBench/resolve/ea4b6e1b29d9a734f55f0a637baf326bad6aa681/llmrouter_generic/test.parquet",
+      "sha256": "cc7f33f03298c734c1f4b3c380d8d9b84dc8723eb0d08f850de033d2645778f4",
+      "rows": 67122,
+      "bytes": 10484956,
+      "retrieval_utc": "2026-12-20T02:49:48.432276+00:00",
+      "schema": {
+        "task_name": "string",
+        "query": "string",
+        "ground_truth": "string",
+        "metric": "string",
+        "choices": "string",
+        "task_id": "string",
+        "model_name": "string",
+        "response": "string",
+        "token_num": "int64",
+        "input_tokens": "int64",
+        "output_tokens": "int64",
+        "response_time": "double",
+        "performance": "double",
+        "embedding_id": "int64"
+      }
+    },
+    "prices": {
+      "url": "https://huggingface.co/datasets/ulab-ai/xRouteBench/resolve/ea4b6e1b29d9a734f55f0a637baf326bad6aa681/llm_candidates/train.parquet",
+      "sha256": "ba72146533ae68641e382759c90ff5bc53eb903956d4e748b7f3c0111907541f",
+      "rows": 18,
+      "bytes": 8450,
+      "retrieval_utc": "2026-12-20T02:49:39.582791+00:00",
+      "schema": {
+        "model_name": "string",
+        "size": "string",
+        "input_price_per_1m": "double",
+        "output_price_per_1m": "double",
+        "service": "string",
+        "api_model_id": "string",
+        "description": "string"
+      }
+    }
+  }
+}

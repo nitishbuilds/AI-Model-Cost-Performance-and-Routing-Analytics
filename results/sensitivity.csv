@@ -1,0 +1,13 @@
+arm,case,n,missing,accuracy,cost_k,saving_k,loss_pp,gross_k,recovered_k,switched,regressions,recoveries
+120B,Observed mix,3679,,0.751562924708,0.0525548790432,0,0,0,0,0,0,0
+120B,Exclude empty,2951,aime_2020_2024,,,,,,,,,
+120B,Exclude long,2518,aime_2020_2024,,,,,,,,,
+20B,Observed mix,3679,,0.703723837999,0.0144515357434,0.0381033432998,4.78390867083,82.631149769,34.7920630606,1,304,128
+20B,Exclude empty,2951,aime_2020_2024,,,,,,,,,
+20B,Exclude long,2518,aime_2020_2024,,,,,,,,,
+Quality,Observed mix,3679,,0.81407991302,0.459755708073,-0.40720082903,-6.2516988312,45.3927697744,107.909758086,1,167,397
+Quality,Exclude empty,2951,aime_2020_2024,,,,,,,,,
+Quality,Exclude long,2518,aime_2020_2024,,,,,,,,,
+Policy,Observed mix,3679,,0.761076379451,0.0325099075836,0.0200449714596,-0.951345474314,13.5906496331,23.1041043762,0.135906496331,50,85
+Policy,Exclude empty,2951,aime_2020_2024,,,,,,,,,
+Policy,Exclude long,2518,aime_2020_2024,,,,,,,,,

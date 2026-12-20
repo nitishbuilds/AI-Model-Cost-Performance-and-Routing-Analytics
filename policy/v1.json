@@ -1,0 +1,160 @@
+{
+  "baseline": "cogito-v2-1-671b",
+  "binary": {
+    "aime_2020_2024": "GSM8K",
+    "arc_challenge": "em_mc",
+    "boolq": "em_mc",
+    "commonsense_qa": "em_mc",
+    "gsm8k": "GSM8K",
+    "hellaswag": "em_mc",
+    "human_eval": "code_eval",
+    "math": "MATH",
+    "mbpp": "code_eval",
+    "mmlu": "em_mc",
+    "mmlu_pro": "em_mc",
+    "openbook_qa": "em_mc"
+  },
+  "cohort": "Complete 18-model panels. First embedding per content. Exclude conflicts and any test content seen in train.",
+  "inputs": {
+    "prices": "ba72146533ae68641e382759c90ff5bc53eb903956d4e748b7f3c0111907541f",
+    "train": "6ae53d6b619396271e345a242bd32c253fc9796a45a75d3c122ad74843f8a7ef"
+  },
+  "margin_pp": 2.0,
+  "minimum_per_stage": 30,
+  "proposals": 8,
+  "revision": "ea4b6e1b29d9a734f55f0a637baf326bad6aa681",
+  "screen_sha256": "9cf63465aa91c12278480121764292586e2e1b496751e00a546599baae9922ae",
+  "seed": 20260815,
+  "split": "First round(70% of n) per task by SHA256(seed|prompt) for development",
+  "tasks": {
+    "aime_2020_2024": {
+      "dev_n": 74,
+      "model": "gpt-oss-120b",
+      "proposal": "gpt-oss-20b",
+      "reason": "Inconclusive quality",
+      "recoveries": 1,
+      "regressions": 0,
+      "saving_k": 0.016571874999999996,
+      "upper_pp": 16.484915222628377,
+      "validation_n": 32,
+      "weight": 0.02594224180127264
+    },
+    "arc_challenge": {
+      "dev_n": 314,
+      "model": "gpt-oss-120b",
+      "proposal": "gpt-oss-20b",
+      "reason": "Inconclusive quality",
+      "recoveries": 0,
+      "regressions": 3,
+      "saving_k": 0.014669629629629628,
+      "upper_pp": 8.32088447958029,
+      "validation_n": 135,
+      "weight": 0.10988742046010769
+    },
+    "boolq": {
+      "dev_n": 280,
+      "model": "gpt-oss-120b",
+      "proposal": "gpt-oss-20b",
+      "reason": "Inconclusive quality",
+      "recoveries": 5,
+      "regressions": 5,
+      "saving_k": 0.019933333333333334,
+      "upper_pp": 11.053499777291956,
+      "validation_n": 120,
+      "weight": 0.09789525208027411
+    },
+    "commonsense_qa": {
+      "dev_n": 280,
+      "model": "gpt-oss-120b",
+      "proposal": "gemma-2-9b-it",
+      "reason": "Inconclusive quality",
+      "recoveries": 8,
+      "regressions": 14,
+      "saving_k": 0.005552916666666666,
+      "upper_pp": 19.79155760634147,
+      "validation_n": 120,
+      "weight": 0.09789525208027411
+    },
+    "gsm8k": {
+      "dev_n": 315,
+      "model": "gemma-2-9b-it",
+      "proposal": "gemma-2-9b-it",
+      "reason": "Confirmed",
+      "recoveries": 27,
+      "regressions": 5,
+      "saving_k": 0.1441459259259259,
+      "upper_pp": -0.9586265459530369,
+      "validation_n": 135,
+      "weight": 0.11013215859030837
+    },
+    "hellaswag": {
+      "dev_n": 280,
+      "model": "gpt-oss-120b",
+      "proposal": "gemma-2-9b-it",
+      "reason": "Inconclusive quality",
+      "recoveries": 6,
+      "regressions": 5,
+      "saving_k": 0.013562083333333332,
+      "upper_pp": 10.687717280363234,
+      "validation_n": 120,
+      "weight": 0.09789525208027411
+    },
+    "human_eval": {
+      "dev_n": 92,
+      "model": "gpt-oss-120b",
+      "proposal": "gpt-oss-20b",
+      "reason": "Inconclusive quality",
+      "recoveries": 0,
+      "regressions": 0,
+      "saving_k": 0.0818025,
+      "upper_pp": 13.429235941446333,
+      "validation_n": 40,
+      "weight": 0.032305433186490456
+    },
+    "math": {
+      "dev_n": 314,
+      "model": "gpt-oss-120b",
+      "proposal": null,
+      "reason": "No cheaper qualifier",
+      "validation_n": 135,
+      "weight": 0.10988742046010769
+    },
+    "mbpp": {
+      "dev_n": 236,
+      "model": "gpt-oss-120b",
+      "proposal": null,
+      "reason": "No cheaper qualifier",
+      "validation_n": 101,
+      "weight": 0.08247674987763093
+    },
+    "mmlu": {
+      "dev_n": 315,
+      "model": "gpt-oss-120b",
+      "proposal": "gemma-2-9b-it",
+      "reason": "Inconclusive quality",
+      "recoveries": 7,
+      "regressions": 12,
+      "saving_k": 0.022855925925925925,
+      "upper_pp": 16.239628369967875,
+      "validation_n": 135,
+      "weight": 0.11013215859030837
+    },
+    "mmlu_pro": {
+      "dev_n": 44,
+      "model": "gpt-oss-120b",
+      "proposal": null,
+      "reason": "No cheaper qualifier",
+      "validation_n": 19,
+      "weight": 0.015418502202643172
+    },
+    "openbook_qa": {
+      "dev_n": 315,
+      "model": "gpt-oss-120b",
+      "proposal": null,
+      "reason": "No cheaper qualifier",
+      "validation_n": 135,
+      "weight": 0.11013215859030837
+    }
+  },
+  "version": 1
+}
