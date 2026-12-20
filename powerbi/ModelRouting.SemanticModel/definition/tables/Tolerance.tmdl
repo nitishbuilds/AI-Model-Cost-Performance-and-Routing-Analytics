@@ -4,13 +4,19 @@ table 'Tolerance'
 		dataType: int64
 		summarizeBy: none
 		sourceColumn: points
+		sortByColumn: display_order
+
+	column 'display_order'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: display_order
 
 	partition 'Tolerance' = m
 		mode: import
 		source =
 			let
 			    // Decode the pinned aggregate snapshot into typed rows.
-			    Rows = Json.Document(Binary.FromText("W1swXSxbMV0sWzJdLFs1XSxbMTBdXQ==", BinaryEncoding.Base64)),
-			    Data = #table(type table [points = Int64.Type], Rows)
+			    Rows = Json.Document(Binary.FromText("W1swLDFdLFsxLDJdLFsyLDBdLFs1LDRdLFsxMCw1XV0=", BinaryEncoding.Base64)),
+			    Data = #table(type table [points = Int64.Type, display_order = Int64.Type], Rows)
 			in
 			    Data

@@ -5,12 +5,23 @@ table 'Focus'
 		summarizeBy: none
 		sourceColumn: task_name
 
+	column 'task'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: task
+		sortByColumn: display_order
+
+	column 'display_order'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: display_order
+
 	partition 'Focus' = m
 		mode: import
 		source =
 			let
 			    // Decode the pinned aggregate snapshot into typed rows.
-			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiXSxbImFyY19jaGFsbGVuZ2UiXSxbImJvb2xxIl0sWyJjb21tb25zZW5zZV9xYSJdLFsiZ3NtOGsiXSxbImhlbGxhc3dhZyJdLFsiaHVtYW5fZXZhbCJdLFsibWF0aCJdLFsibWJwcCJdLFsibW1sdSJdLFsibW1sdV9wcm8iXSxbIm9wZW5ib29rX3FhIl1d", BinaryEncoding.Base64)),
-			    Data = #table(type table [task_name = text], Rows)
+			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiLCJBSU1FIDIwMjBcdTIwMTMyNCIsMV0sWyJhcmNfY2hhbGxlbmdlIiwiQVJDIENoYWxsZW5nZSIsMl0sWyJib29scSIsIkJvb2xRIiwzXSxbImNvbW1vbnNlbnNlX3FhIiwiQ29tbW9uc2Vuc2VRQSIsNF0sWyJnc204ayIsIkdTTThLIiwwXSxbImhlbGxhc3dhZyIsIkhlbGxhU3dhZyIsNl0sWyJodW1hbl9ldmFsIiwiSHVtYW5FdmFsIiw3XSxbIm1hdGgiLCJNQVRIIiw4XSxbIm1icHAiLCJNQlBQIiw5XSxbIm1tbHUiLCJNTUxVIiwxMF0sWyJtbWx1X3BybyIsIk1NTFUgUHJvIiwxMV0sWyJvcGVuYm9va19xYSIsIk9wZW5Cb29rUUEiLDEyXV0=", BinaryEncoding.Base64)),
+			    Data = #table(type table [task_name = text, task = text, display_order = Int64.Type], Rows)
 			in
 			    Data

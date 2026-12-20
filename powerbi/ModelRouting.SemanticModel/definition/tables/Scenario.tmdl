@@ -1,0 +1,23 @@
+table 'Scenario'
+
+	column 'price'
+		dataType: double
+		summarizeBy: none
+		sourceColumn: price
+		formatString: $0.000000
+		sortByColumn: display_order
+
+	column 'display_order'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: display_order
+
+	partition 'Scenario' = m
+		mode: import
+		source =
+			let
+			    // Decode the pinned aggregate snapshot into typed rows.
+			    Rows = Json.Document(Binary.FromText("W1swLjAsMV0sWzAuMDAwMSwyXSxbMC4wMDAyNSwzXSxbMC4wMDA1LDRdLFswLjAwMDU5Niw1XSxbMC4wMDA3NSw2XSxbMC4wMDEsN10sWzAuMDAyLDhdLFswLjAwNSw5XSxbMC4wMSwwXSxbMC4wMiwxMV0sWzAuMDUsMTJdLFswLjEsMTNdLFsxLjAsMTRdXQ==", BinaryEncoding.Base64)),
+			    Data = #table(type table [price = nullable number, display_order = Int64.Type], Rows)
+			in
+			    Data

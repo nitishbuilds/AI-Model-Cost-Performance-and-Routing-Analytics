@@ -2,18 +2,30 @@
   "name": "Research",
   "dataColors": [
     "#24539B",
+    "#536174",
+    "#172F50",
     "#B34B25",
-    "#586574",
-    "#20242B",
-    "#DADDE1"
+    "#9AA7B8"
   ],
-  "background": "#FCFBF7",
-  "foreground": "#20242B",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 12,
+      "color": "#17212E"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 11,
+      "color": "#536174"
+    }
+  },
+  "background": "#F5F6F8",
+  "foreground": "#17212E",
   "tableAccent": "#24539B",
   "good": "#24539B",
-  "neutral": "#586574",
+  "neutral": "#536174",
   "bad": "#B34B25",
   "maximum": "#24539B",
   "minimum": "#B34B25",
-  "center": "#DADDE1"
+  "center": "#DDE2E8"
 }

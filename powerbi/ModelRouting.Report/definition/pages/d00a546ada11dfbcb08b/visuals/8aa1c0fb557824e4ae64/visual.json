@@ -2,488 +2,23 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "8aa1c0fb557824e4ae64",
   "position": {
-    "x": 30,
-    "y": 135,
+    "x": 24,
+    "y": 70,
+    "width": 1392,
+    "height": 84,
     "z": 3000,
-    "width": 1460,
-    "height": 746,
     "tabOrder": 3000
   },
   "visual": {
-    "visualType": "tableEx",
-    "query": {
-      "queryState": {
-        "Values": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "model_name"
-                }
-              },
-              "queryRef": "Pool.model_name",
-              "nativeQueryRef": "Model",
-              "displayName": "Model"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Sample"
-                }
-              },
-              "queryRef": "Pool.Sample",
-              "nativeQueryRef": "Sample",
-              "displayName": "Sample"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Quality"
-                }
-              },
-              "queryRef": "Pool.Quality",
-              "nativeQueryRef": "Quality",
-              "displayName": "Quality"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Rank"
-                }
-              },
-              "queryRef": "Pool.Rank",
-              "nativeQueryRef": "Rank",
-              "displayName": "Rank"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Input USD"
-                }
-              },
-              "queryRef": "Pool.Input USD",
-              "nativeQueryRef": "Input USD",
-              "displayName": "Input USD"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Output USD"
-                }
-              },
-              "queryRef": "Pool.Output USD",
-              "nativeQueryRef": "Output USD",
-              "displayName": "Output USD"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Total USD"
-                }
-              },
-              "queryRef": "Pool.Total USD",
-              "nativeQueryRef": "Total USD",
-              "displayName": "Total USD"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "USD per correct"
-                }
-              },
-              "queryRef": "Pool.USD per correct",
-              "nativeQueryRef": "USD per correct",
-              "displayName": "USD per correct"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "Median s"
-                }
-              },
-              "queryRef": "Pool.Median s",
-              "nativeQueryRef": "Median s",
-              "displayName": "Median s"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Pool"
-                    }
-                  },
-                  "Property": "P95 s"
-                }
-              },
-              "queryRef": "Pool.P95 s",
-              "nativeQueryRef": "P95 s",
-              "displayName": "P95 s"
-            }
-          ]
-        }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Measure": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "Pool"
-                  }
-                },
-                "Property": "Rank"
-              }
-            },
-            "direction": "Ascending"
-          }
-        ]
-      }
-    },
+    "visualType": "card",
     "objects": {
-      "total": [
+      "labels": [
         {
           "properties": {
-            "totals": {
+            "fontFamily": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "grid": [
-        {
-          "properties": {
-            "gridVertical": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "gridHorizontal": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "gridHorizontalColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#DADDE1'"
-                    }
-                  }
-                }
-              }
-            },
-            "rowPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "6D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnHeaders": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#586574'"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FCFBF7'"
-                    }
-                  }
-                }
-              }
-            },
-            "autoSizeColumnWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "values": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "fontColorPrimary": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#20242B'"
-                    }
-                  }
-                }
-              }
-            },
-            "backColorPrimary": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FCFBF7'"
-                    }
-                  }
-                }
-              }
-            },
-            "backColorSecondary": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FCFBF7'"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "265D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.model_name"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "86D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Sample"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "137D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Quality"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "78D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Rank"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "137D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Input USD"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "137D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Output USD"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "137D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Total USD"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "158D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.USD per correct"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "137D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.Median s"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "137D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Pool.P95 s"
-          }
-        }
-      ]
-    },
-    "visualContainerObjects": {
-      "title": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'All 18 models    /    USD per 1,000 except USD per correct answer. Blank means zero correct. Times in seconds. Default task is GSM8K.'"
+                  "Value": "'Segoe UI Semibold'"
                 }
               }
             },
@@ -494,18 +29,44 @@
                 }
               }
             },
-            "fontColor": {
+            "color": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#20242B'"
+                      "Value": "'#172F50'"
                     }
                   }
                 }
               }
             },
-            "bold": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "wordWrap": [
+        {
+          "properties": {
+            "show": {
               "expr": {
                 "Literal": {
                   "Value": "true"
@@ -514,7 +75,9 @@
             }
           }
         }
-      ],
+      ]
+    },
+    "visualContainerObjects": {
       "background": [
         {
           "properties": {
@@ -530,7 +93,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FCFBF7'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -540,6 +103,71 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'03    /    Cost and latency'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "15D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#172F50'"
+                    }
+                  }
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
                 }
               }
             }
@@ -559,6 +187,29 @@
           }
         }
       ]
+    },
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Pool"
+                    }
+                  },
+                  "Property": "Pool note"
+                }
+              },
+              "queryRef": "Pool.Pool note",
+              "nativeQueryRef": "Pool note",
+              "displayName": "Pool note"
+            }
+          ]
+        }
+      }
     },
     "drillFilterOtherVisuals": true
   }

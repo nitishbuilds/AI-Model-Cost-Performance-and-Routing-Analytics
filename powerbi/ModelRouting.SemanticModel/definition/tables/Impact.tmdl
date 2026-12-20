@@ -1,0 +1,22 @@
+table 'Impact'
+
+	column 'component'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: component
+		sortByColumn: sequence
+
+	column 'sequence'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: sequence
+
+	partition 'Impact' = m
+		mode: import
+		source =
+			let
+			    // Decode the pinned aggregate snapshot into typed rows.
+			    Rows = Json.Document(Binary.FromText("W1siSW5mZXJlbmNlIHNhdmluZyIsMV0sWyJFcnJvciBlZmZlY3QiLDJdLFsiTmV0IGJlbmVmaXQiLDNdLFsiTm8gcmVjb3ZlcnkgY3JlZGl0Iiw0XV0=", BinaryEncoding.Base64)),
+			    Data = #table(type table [component = text, sequence = Int64.Type], Rows)
+			in
+			    Data

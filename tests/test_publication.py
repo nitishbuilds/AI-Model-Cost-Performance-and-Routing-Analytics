@@ -89,6 +89,235 @@ class Publication(unittest.TestCase):
                     else:
                         self.assertAlmostEqual(x, v, places=7)
 
+    def test_decision_measures(self):
+        data = snapshot()
+        strategies = data["Strategies"]
+        self.assertEqual(strategies.groupby("strategy").size().tolist(), [12] * 4)
+        model = semantic.measures()
+        self.assertIn("[Policy verdict]", model["Strategies"]["Readout"][0])
+        self.assertIn("[Decision]", model["Strategies"]["Policy verdict"][0])
+        self.assertIn("[Worst bound] > [Limit pp]", model["Strategies"]["Decision"][0])
+        self.assertIn(
+            "DIVIDE(baseCost - routeCost, baseCost)",
+            model["Strategies"]["Spend reduction"][0],
+        )
+        chosen = pd.read_csv("results/decisions.csv").set_index("task_name")
+        arms = strategies.groupby("arm")
+        for tasks in (chosen.index, ["gsm8k"], ["math"], ["gsm8k", "math"]):
+            base, route = [
+                arms.get_group(key).set_index("task_name").loc[tasks]
+                for key in ("120B", "Policy")
+            ]
+            switched = chosen.loc[tasks].model_name.ne("gpt-oss-120b").astype(int)
+            np.testing.assert_array_equal(route.rerouted, switched)
+            weights = route.weight / route.weight.sum()
+            saving = 1 - (weights @ route.cost_k) / (weights @ base.cost_k)
+            self.assertAlmostEqual(
+                weights @ route.saving_k, saving * (weights @ base.cost_k)
+            )
+            if len(tasks) == 12:
+                self.assertEqual(
+                    [f"{weights@v.accuracy:.2%}" for v in (base, route)],
+                    ["76.57%", "77.34%"],
+                )
+                self.assertEqual(
+                    [f"{weights@v.cost_k:.5f}" for v in (base, route)],
+                    ["0.04661", "0.03037"],
+                )
+                self.assertEqual(f"{saving:.2%}", "34.85%")
+                self.assertEqual(f"{weights@route.rerouted:.2%}", "11.01%")
+                self.assertAlmostEqual(
+                    weights @ (route.accuracy - base.accuracy) * 100, 0.77, places=2
+                )
+            elif tasks == ["math"]:
+                self.assertEqual((saving, weights @ route.rerouted), (0, 0))
+            elif tasks == ["gsm8k"]:
+                self.assertAlmostEqual(weights @ route.accuracy, 0.744)
+                self.assertEqual(weights @ route.rerouted, 1)
+        quality = arms.get_group("Quality")
+        self.assertLess(quality.loss_pp @ quality.weight, 0)
+        self.assertGreater(quality.upper_pp.max(), 2)
+        self.assertLess(quality.saving_k @ quality.weight, 0)
+
+    def test_scenario_grid(self):
+        data = snapshot()
+        t = data["Tasks"]
+        overall = pd.read_csv("results/overall.csv").set_index("arm")
+        curve = data["Curve"].penalty
+        self.assertTrue(curve.is_unique and curve.is_monotonic_increasing)
+        self.assertIn(0.01, data["Scenario"].price.values)
+        self.assertLessEqual(curve.diff().max(), 0.000010001)
+        for arm, prefix in (("Policy", ""), ("20B", "small_")):
+            row = overall.loc[arm]
+            w = t.weight / t.weight.sum()
+            cash = w @ t[prefix + "saving_k"]
+            gross = 1000 * (w @ (t[prefix + "regressions"] / t.n))
+            extra = 10 * (w @ t[prefix + "loss_pp"])
+            self.assertAlmostEqual(cash - 0.01 * extra, row.net_cent_k)
+            self.assertAlmostEqual(cash - 0.01 * gross, row.downside_k)
+            self.assertAlmostEqual(cash, row.saving_k)
+            self.assertAlmostEqual(extra, row.extra_k)
+            line = cash - curve * extra
+            if arm == "20B":
+                self.assertEqual(f"{cash/extra:.6f}", "0.000596")
+                self.assertGreater(line[curve == 0.00059].item(), 0)
+                self.assertLess(line[curve == 0.0006].item(), 0)
+            else:
+                self.assertLess(extra, 0)
+                self.assertTrue(line.gt(0).all())
+                self.assertAlmostEqual(cash, 0.01624, places=5)
+            dax = semantic.measures()["Tasks"]
+            self.assertIn("'Curve'[penalty]", dax[arm + " curve"][0])
+            self.assertNotIn("Scenario", dax[arm + " curve"][0])
+            self.assertIn(f"cash - penaltyUSD * [{arm} gross]", dax[arm + " impact"][0])
+            self.assertIn(f"-penaltyUSD * [{arm} extra]", dax[arm + " impact"][0])
+        self.assertIn("[20B saving] > 0 && [20B extra] > 0", dax["Fixed threshold"][0])
+
+    def test_candidates(self):
+        data = snapshot()
+        pool = data["Pool"]
+        self.assertTrue(pool.cost_k.gt(0).all())
+        self.assertEqual(pool.task_name.nunique(), 12)
+        self.assertTrue(pool.loc[pool.score == 0, "per_correct"].isna().all())
+        self.assertTrue(pool.loc[pool.score > 0, "per_correct"].gt(0.0000005).all())
+        for task, group in pool.groupby("task_name"):
+            self.assertEqual(group.candidate.nunique(), 18)
+            self.assertEqual(len(group), 18)
+            self.assertTrue(group.groupby("score").quality_rank.nunique().eq(1).all())
+            picked = data["Tasks"].set_index("task_name").loc[task, "assignment"]
+            self.assertEqual(
+                group.loc[group.role.str.contains("assignment"), "candidate"].item(),
+                picked,
+            )
+            self.assertEqual(
+                set(group.loc[group["compare"] == 1, "candidate"]),
+                set(group.nsmallest(4, "cost_k", keep="all").candidate)
+                | {picked, "GPT-OSS 120B"},
+            )
+        for key in ("Quality", "Median s", "P95 s", "Rank", "USD per correct"):
+            dax = semantic.measures()["Pool"][key][0]
+            self.assertIn("HASONEVALUE('Pool'[model_name])", dax)
+            self.assertIn("KEEPFILTERS('Pool'[task_name] = focusTask)", dax)
+        for name, col, default in [
+            ("Focus", "task", "GSM8K"),
+            ("Scenario", "price", 0.01),
+            ("Tolerance", "points", 2),
+        ]:
+            df = data[name]
+            self.assertEqual(df.loc[df.display_order == 0, col].item(), default)
+
+    def test_dashboard_roles(self):
+        pages = semantic.REPORT / "pages"
+        for i, page in enumerate(
+            json.loads((pages / "pages.json").read_text())["pageOrder"]
+        ):
+            files = [
+                json.loads(p.read_text())
+                for p in (pages / page).glob("visuals/*/visual.json")
+            ]
+            ids = {f["name"] for f in files}
+            interactions = json.loads((pages / page / "page.json").read_text())[
+                "visualInteractions"
+            ]
+            for effect in interactions:
+                self.assertIn(effect["source"], ids)
+                self.assertIn(effect["target"], ids)
+                self.assertNotEqual(effect["source"], effect["target"])
+            self.assertEqual(
+                len(interactions),
+                len({(e["source"], e["target"]) for e in interactions}),
+            )
+            kinds = [f["visual"]["visualType"] for f in files]
+            for kind in ("pageNavigator", "actionButton", "tableEx"):
+                self.assertEqual(kinds.count(kind), 1)
+            self.assertEqual(kinds.count("scatterChart"), int(i in (0, 2)))
+            self.assertEqual(kinds.count("lineChart"), int(i == 3))
+            self.assertEqual(kinds.count("card"), [5, 6, 1, 5][i])
+            for f in files:
+                v = f["visual"]
+                k = v["visualType"]
+                if k == "actionButton":
+                    self.assertIn("ClearAllSlicers", str(v))
+                if k in ("actionButton", "pageNavigator"):
+                    continue
+                roles = {
+                    role: [p["queryRef"] for p in q["projections"]]
+                    for role, q in v["query"]["queryState"].items()
+                }
+                self.assertTrue(roles)
+                if k == "scatterChart":
+                    self.assertEqual(
+                        roles["Series"],
+                        ["Strategies.strategy" if i == 0 else "Pool.role"],
+                    )
+                    self.assertEqual(
+                        roles["X"],
+                        ["Strategies.USD per 1k" if i == 0 else "Pool.Total USD"],
+                    )
+                    self.assertEqual(
+                        roles["Y"],
+                        ["Strategies.Hit rate" if i == 0 else "Pool.Quality"],
+                    )
+                    if i == 2:
+                        self.assertEqual(roles["Category"], ["Pool.candidate"])
+                        self.assertTrue(
+                            {
+                                "Pool.Median s",
+                                "Pool.P95 s",
+                                "Pool.USD per correct",
+                            }.issubset(roles["Tooltips"])
+                        )
+                if k == "lineChart":
+                    self.assertEqual(roles["Category"], ["Curve.penalty"])
+                    self.assertEqual(
+                        roles["Y"],
+                        ["Tasks.Policy curve", "Tasks.20B curve", "Tasks.Zero benefit"],
+                    )
+                    scenario = next(x for x in files if "Scenario.price" in str(x))
+                    self.assertIn(
+                        dict(
+                            source=scenario["name"], target=f["name"], type="NoFilter"
+                        ),
+                        interactions,
+                    )
+                if k == "card":
+                    self.assertEqual(
+                        v["objects"]["labels"][0]["properties"]["labelDisplayUnits"],
+                        report.lit(1),
+                    )
+                if k == "tableEx" and i == 1:
+                    self.assertIn("small_loss_pp", str(f["filterConfig"]))
+
+    def test_model_types_and_dependencies(self):
+        from graphlib import TopologicalSorter
+
+        tables = semantic.frames()
+        dax = semantic.measures()
+        for table, frame in tables.items():
+            body = (semantic.MODEL / "tables" / (table + ".tmdl")).read_text()
+            types = dict(re.findall(r"column '([^']+)'\s+dataType: (\w+)", body))
+            self.assertEqual(
+                types,
+                {
+                    k: {"i": "int64", "O": "string", "f": "double"}[dt.kind]
+                    for k, dt in frame.dtypes.items()
+                },
+            )
+            graph = TopologicalSorter()
+            for key, (expr, fmt, _) in dax[table].items():
+                refs = re.findall(r"(?<!')\[([^\]]+)\]", expr)
+                graph.add(key, *refs)
+            self.assertEqual(set(graph.static_order()), set(dax[table]))
+        for table, key, fmt in [
+            ("Tasks", "Fixed threshold", semantic.UNIT),
+            ("Strategies", "Policy gain", semantic.CHANGE),
+            ("Strategies", "Spend reduction", semantic.PCT),
+            ("Pool", "P95 s", semantic.SECONDS),
+            ("Tasks", "Policy saving", semantic.USD),
+        ]:
+            self.assertEqual(dax[table][key][1], fmt)
+            self.assertNotIn("FORMAT(", dax[table][key][0])
+
     def test_project(self):
         root = semantic.ROOT
         read = lambda p: json.loads(p.read_bytes())
@@ -138,6 +367,9 @@ class Publication(unittest.TestCase):
                         for col in visual["objects"]["columnWidth"]
                     ]
                     self.assertLess(sum(widths), p["width"])
+                if visual["visualType"] in {"pageNavigator", "actionButton"}:
+                    self.assertNotIn("query", visual)
+                    continue
                 for group in visual["query"]["queryState"].values():
                     for proj in group["projections"]:
                         kind, field = next(iter(proj["field"].items()))
@@ -174,6 +406,14 @@ class Publication(unittest.TestCase):
                 Path("reports").mkdir()
                 report.render()
                 memo.render()
+                self.assertEqual(
+                    {p for p in Path("powerbi").rglob("*") if p.is_file()},
+                    {
+                        p.relative_to(root)
+                        for p in (root / "powerbi").rglob("*")
+                        if p.is_file() and ".pbi" not in p.parts
+                    },
+                )
                 for p in [*Path("powerbi").rglob("*"), Path("reports/decision.pdf")]:
                     if p.is_file():
                         self.assertEqual(digest(p), digest(root / p), str(p))

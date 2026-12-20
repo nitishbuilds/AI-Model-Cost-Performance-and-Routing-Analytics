@@ -2,437 +2,49 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
   "name": "c680c4297c1e8162d56a",
   "position": {
-    "x": 30,
-    "y": 135,
+    "x": 1108,
+    "y": 70,
+    "width": 308,
+    "height": 84,
     "z": 4000,
-    "width": 1460,
-    "height": 246,
     "tabOrder": 4000
   },
   "visual": {
-    "visualType": "tableEx",
-    "query": {
-      "queryState": {
-        "Values": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "arm"
-                }
-              },
-              "queryRef": "Strategies.arm",
-              "nativeQueryRef": "Strategy",
-              "displayName": "Strategy"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "Requests"
-                }
-              },
-              "queryRef": "Strategies.Requests",
-              "nativeQueryRef": "Requests",
-              "displayName": "Requests"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "Coverage"
-                }
-              },
-              "queryRef": "Strategies.Coverage",
-              "nativeQueryRef": "Coverage",
-              "displayName": "Coverage"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "USD per 1k"
-                }
-              },
-              "queryRef": "Strategies.USD per 1k",
-              "nativeQueryRef": "USD / 1k",
-              "displayName": "USD / 1k"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "Hit rate"
-                }
-              },
-              "queryRef": "Strategies.Hit rate",
-              "nativeQueryRef": "Hit rate",
-              "displayName": "Hit rate"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "Loss pp"
-                }
-              },
-              "queryRef": "Strategies.Loss pp",
-              "nativeQueryRef": "Loss pp",
-              "displayName": "Loss pp"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "Extra per 1k"
-                }
-              },
-              "queryRef": "Strategies.Extra per 1k",
-              "nativeQueryRef": "Extra / 1k",
-              "displayName": "Extra / 1k"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Strategies"
-                    }
-                  },
-                  "Property": "Decision"
-                }
-              },
-              "queryRef": "Strategies.Decision",
-              "nativeQueryRef": "Decision",
-              "displayName": "Decision"
-            }
-          ]
-        }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "Strategies"
-                  }
-                },
-                "Property": "arm"
-              }
-            },
-            "direction": "Ascending"
-          }
-        ]
-      }
-    },
+    "visualType": "slicer",
     "objects": {
-      "total": [
+      "data": [
         {
           "properties": {
-            "totals": {
+            "mode": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "'Dropdown'"
                 }
               }
             }
           }
         }
       ],
-      "grid": [
-        {
-          "properties": {
-            "gridVertical": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "gridHorizontal": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "gridHorizontalColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#DADDE1'"
-                    }
-                  }
-                }
-              }
-            },
-            "rowPadding": {
-              "expr": {
-                "Literal": {
-                  "Value": "6D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnHeaders": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#586574'"
-                    }
-                  }
-                }
-              }
-            },
-            "backColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FCFBF7'"
-                    }
-                  }
-                }
-              }
-            },
-            "autoSizeColumnWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "values": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "11D"
-                }
-              }
-            },
-            "fontColorPrimary": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#20242B'"
-                    }
-                  }
-                }
-              }
-            },
-            "backColorPrimary": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FCFBF7'"
-                    }
-                  }
-                }
-              }
-            },
-            "backColorSecondary": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#FCFBF7'"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "125D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.arm"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.Requests"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.Coverage"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.USD per 1k"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.Hit rate"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.Loss pp"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.Extra per 1k"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "183D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "Strategies.Decision"
-          }
-        }
-      ]
-    },
-    "visualContainerObjects": {
-      "title": [
+      "header": [
         {
           "properties": {
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
-            },
-            "text": {
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "properties": {
+            "textSize": {
               "expr": {
                 "Literal": {
-                  "Value": "'Same requests in every row    /    Positive loss means lower accuracy than GPT-OSS 120B'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "14D"
+                  "Value": "11D"
                 }
               }
             },
@@ -441,13 +53,33 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#20242B'"
+                      "Value": "'#17212E'"
                     }
                   }
                 }
               }
+            }
+          }
+        }
+      ],
+      "selection": [
+        {
+          "properties": {
+            "singleSelect": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
             },
-            "bold": {
+            "strictSingleSelect": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "selectAllCheckboxEnabled": {
               "expr": {
                 "Literal": {
                   "Value": "true"
@@ -456,7 +88,9 @@
             }
           }
         }
-      ],
+      ]
+    },
+    "visualContainerObjects": {
       "background": [
         {
           "properties": {
@@ -472,7 +106,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FCFBF7'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -482,6 +116,71 @@
               "expr": {
                 "Literal": {
                   "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Training mix · Tasks'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI Semibold'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#17212E'"
+                    }
+                  }
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
                 }
               }
             }
@@ -501,6 +200,29 @@
           }
         }
       ]
+    },
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Strategies"
+                    }
+                  },
+                  "Property": "task"
+                }
+              },
+              "queryRef": "Strategies.task",
+              "nativeQueryRef": "Task",
+              "displayName": "Task"
+            }
+          ]
+        }
+      }
     },
     "drillFilterOtherVisuals": true
   }

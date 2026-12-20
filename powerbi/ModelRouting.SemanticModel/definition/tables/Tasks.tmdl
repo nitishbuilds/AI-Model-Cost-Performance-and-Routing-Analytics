@@ -58,7 +58,7 @@ table 'Tasks'
 
 	/// Task-specific estimate. Suppress combined contexts.
 	measure 'Route saving' = IF(HASONEVALUE('Tasks'[task_name]), MAX('Tasks'[saving_k]))
-		formatString: $0.00000;($0.00000);$0.00000
+		formatString: $0.00000;($0.00000);"—"
 
 	/// Task-specific estimate. Suppress combined contexts.
 	measure 'Stress USD' = IF(HASONEVALUE('Tasks'[task_name]), MAX('Tasks'[downside_k]))
@@ -68,17 +68,91 @@ table 'Tasks'
 	measure '20B parity' = IF(HASONEVALUE('Tasks'[task_name]), MAX('Tasks'[small_break_even]))
 		formatString: $0.000000
 
-	/// Divide selected weighted savings by extra errors in the same units.
-	measure 'Parity note' = VAR s = SUMX('Tasks', 'Tasks'[weight] * 'Tasks'[small_saving_k]) VAR e = SUMX('Tasks', 'Tasks'[weight] * 'Tasks'[small_loss_pp] * 10) RETURN SWITCH(TRUE(), ISBLANK([Pairs]), "Unavailable", e <= 0 || s <= 0, "No positive break-even", FORMAT(DIVIDE(s, e), "$0.000000") & " per extra 20B error")
+	/// 20B accuracy less 120B accuracy.
+	measure '20B change' = IF(NOT ISBLANK([20B loss pp]), -[20B loss pp])
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
 
-	/// Count both directions across selected tasks.
-	measure 'Turnover' = IF(ISBLANK([Pairs]), "Unavailable", FORMAT([120B only], "#,0") & " lost   /   " & FORMAT([20B only], "#,0") & " recovered by 20B")
+	/// Separate positive and negative changes on the same axis.
+	measure 'Gain' = VAR delta = [20B change] RETURN IF(NOT ISBLANK(delta) && delta >= 0, delta)
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
 
-	/// Display counts for the visible binary tasks.
-	measure 'Pair note' = IF(ISBLANK([Pairs]), "Unavailable", FORMAT([Pairs], "#,0") & " paired prompts  |  " & FORMAT([Both right], "#,0") & " correct on both models")
+	/// Separate positive and negative changes on the same axis.
+	measure 'Decline' = VAR delta = [20B change] RETURN IF(NOT ISBLANK(delta) && delta < 0, delta)
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
 
-	/// Summarize turnover for the frozen route.
-	measure 'Exposure' = IF(ISBLANK([Pairs]), "Unavailable", IF(SUM('Tasks'[saving_k]) > 0, "Pilot only  |  " & FORMAT([Lost], "0") & " lost, " & FORMAT([Fixed], "0") & " recovered", "No switch  |  keep 120B"))
+	/// Task accuracy relative to 120B.
+	measure 'Policy change' = IF(NOT ISBLANK([Route loss pp]), -[Route loss pp])
+		formatString: +0.00" pp";-0.00" pp";"—"
+
+	/// Explain an empty exceptions table when the models tie.
+	measure 'Exceptions title' = IF(MAX('Tasks'[small_loss_pp]) > 0, "Declines only   /   Upper bound measures possible loss vs 120B", "No declines in selected tasks")
+
+	/// Observed outcomes without training weights.
+	measure 'Pair note' = IF(ISBLANK([Pairs]), "No matching pairs", "Fixed 20B vs 120B   ·   " & FORMAT([120B only] - [20B only], "#,0;−#,0;0") & " net additional errors   ·   " & FORMAT([Both wrong], "#,0") & " both wrong")
+
+	/// Per 1,000 requests at selected, normalized training weights.
+	measure 'Policy saving' = IF(MIN('Tasks'[n]) > 0 && COUNT('Tasks'[saving_k]) = COUNTROWS('Tasks'), DIVIDE(SUMX('Tasks', 'Tasks'[weight] * 1 * 'Tasks'[saving_k]), SUM('Tasks'[weight])))
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Per 1,000 requests at selected, normalized training weights.
+	measure 'Policy extra' = IF(MIN('Tasks'[n]) > 0 && COUNT('Tasks'[loss_pp]) = COUNTROWS('Tasks'), DIVIDE(SUMX('Tasks', 'Tasks'[weight] * 10 * 'Tasks'[loss_pp]), SUM('Tasks'[weight])))
+		formatString: 0.00
+
+	/// Per 1,000 requests at selected, normalized training weights.
+	measure 'Policy gross' = IF(MIN('Tasks'[n]) > 0 && COUNT('Tasks'[regressions]) = COUNTROWS('Tasks'), DIVIDE(SUMX('Tasks', 'Tasks'[weight] * 1000 * DIVIDE('Tasks'[regressions], 'Tasks'[n])), SUM('Tasks'[weight])))
+		formatString: 0.00
+
+	/// Net benefit on an independent grid of hypothetical penalties.
+	measure 'Policy curve' = VAR pricePoint = SELECTEDVALUE('Curve'[penalty]) RETURN IF(NOT ISBLANK(pricePoint) && NOT ISBLANK([Policy saving]) && NOT ISBLANK([Policy extra]), [Policy saving] - pricePoint * [Policy extra])
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// The fourth bar charges regressions and gives no recovery credit.
+	measure 'Policy impact' = VAR cash = [Policy saving] VAR penaltyUSD = [Error price] VAR effectUSD = -penaltyUSD * [Policy extra] RETURN IF(NOT ISBLANK(cash) && NOT ISBLANK(penaltyUSD) && NOT ISBLANK([Policy extra]) && NOT ISBLANK([Policy gross]), SWITCH(SELECTEDVALUE('Impact'[sequence]), 1, cash, 2, effectUSD, 3, cash + effectUSD, 4, cash - penaltyUSD * [Policy gross]))
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Per 1,000 requests at selected, normalized training weights.
+	measure '20B saving' = IF(MIN('Tasks'[n]) > 0 && COUNT('Tasks'[small_saving_k]) = COUNTROWS('Tasks'), DIVIDE(SUMX('Tasks', 'Tasks'[weight] * 1 * 'Tasks'[small_saving_k]), SUM('Tasks'[weight])))
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Per 1,000 requests at selected, normalized training weights.
+	measure '20B extra' = IF(MIN('Tasks'[n]) > 0 && COUNT('Tasks'[small_loss_pp]) = COUNTROWS('Tasks'), DIVIDE(SUMX('Tasks', 'Tasks'[weight] * 10 * 'Tasks'[small_loss_pp]), SUM('Tasks'[weight])))
+		formatString: 0.00
+
+	/// Per 1,000 requests at selected, normalized training weights.
+	measure '20B gross' = IF(MIN('Tasks'[n]) > 0 && COUNT('Tasks'[small_regressions]) = COUNTROWS('Tasks'), DIVIDE(SUMX('Tasks', 'Tasks'[weight] * 1000 * DIVIDE('Tasks'[small_regressions], 'Tasks'[n])), SUM('Tasks'[weight])))
+		formatString: 0.00
+
+	/// Net benefit on an independent grid of hypothetical penalties.
+	measure '20B curve' = VAR pricePoint = SELECTEDVALUE('Curve'[penalty]) RETURN IF(NOT ISBLANK(pricePoint) && NOT ISBLANK([20B saving]) && NOT ISBLANK([20B extra]), [20B saving] - pricePoint * [20B extra])
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// The fourth bar charges regressions and gives no recovery credit.
+	measure '20B impact' = VAR cash = [20B saving] VAR penaltyUSD = [Error price] VAR effectUSD = -penaltyUSD * [20B extra] RETURN IF(NOT ISBLANK(cash) && NOT ISBLANK(penaltyUSD) && NOT ISBLANK([20B extra]) && NOT ISBLANK([20B gross]), SWITCH(SELECTEDVALUE('Impact'[sequence]), 1, cash, 2, effectUSD, 3, cash + effectUSD, 4, cash - penaltyUSD * [20B gross]))
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Fixed 20B only. Blank when there is no positive crossing.
+	measure 'Fixed threshold' = IF([20B saving] > 0 && [20B extra] > 0, DIVIDE([20B saving], [20B extra]))
+		formatString: $0.000000
+
+	/// Hypothetical USD per error. Clearing restores one cent.
+	measure 'Error price' = IF(ISFILTERED('Scenario'[price]), SELECTEDVALUE('Scenario'[price]), 0.01)
+		formatString: $0.000000
+
+	/// Zero net benefit relative to GPT-OSS 120B.
+	measure 'Zero benefit' = IF(NOT ISBLANK([20B curve]), 0)
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Charge weighted policy regressions at the selected penalty.
+	measure 'Exposure' = VAR cash = [Policy saving] RETURN SWITCH(TRUE(), ISBLANK(cash) || ISBLANK([Policy gross]), "No matching workload", ISBLANK([Error price]), "Select one error price", cash < 0, "Policy costs more than 120B", cash = 0, "No inference saving vs 120B", "GSM8K pilot only   ·   Without recovery credit " & FORMAT(cash - [Error price] * [Policy gross], "$0.00000;−$0.00000;$0.00000") & " per 1,000")
+
+	/// State the point comparison independently of the curve.
+	measure 'Impact title' = IF(ISBLANK([Error price]), "Choose one penalty", "Impact per 1,000 at " & FORMAT([Error price], "$0.000000") & " per error")
+
+	/// Distinguish missing parity from zero.
+	measure 'Parity title' = SWITCH(TRUE(), ISBLANK([20B saving]) || ISBLANK([20B extra]), "Fixed 20B · Unavailable", ISBLANK([Fixed threshold]), "Fixed 20B · No positive crossing", "Fixed 20B · Break-even per error")
+
+	/// Separate F1 snapshot outside binary task filters.
+	measure 'SQuAD result' = "20B   0.2464     /     120B   0.2195     ·     50 prompts"
 
 	column 'task_name'
 		dataType: string
@@ -185,12 +259,22 @@ table 'Tasks'
 		summarizeBy: none
 		sourceColumn: reference
 
+	column 'task'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: task
+
+	column 'assignment'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: assignment
+
 	partition 'Tasks' = m
 		mode: import
 		source =
 			let
 			    // Decode the pinned aggregate snapshot into typed rows.
-			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiLCJncHQtb3NzLTEyMGIiLCJJbmNvbmNsdXNpdmUgcXVhbGl0eSIsMC4wMjU5NDIyNDE4MDEzLDEzLDAsMC4wLDAuMCwwLjAsMCwwLDAsMTMsMCwwLDAuMCwyNC43MDUyNjM4MDAwMDAwMDEsMC4wLDAuMDE2NDY5MjMwNzY5MixudWxsLDAuMF0sWyJhcmNfY2hhbGxlbmdlIiwiZ3B0LW9zcy0xMjBiIiwiSW5jb25jbHVzaXZlIHF1YWxpdHkiLDAuMTA5ODg3NDIwNDYsNTAwLDAsMC4wLDAuMCwwLjAsMCwwLDQ2MSwxNCwxOSw2LDAuOTM0LDUuNDI5MTExODE3NzQsMi42LDAuMDE0MjkwMiwwLjAwMDU0OTYyMzA3NjkyMywwLjk2XSxbImJvb2xxIiwiZ3B0LW9zcy0xMjBiIiwiSW5jb25jbHVzaXZlIHF1YWxpdHkiLDAuMDk3ODk1MjUyMDgwMyw1MCwwLDAuMCwwLjAsMC4wLDAsMCw0Myw2LDEsMCwwLjg2LDEwLjY0Njk1NDU3MTEsMi4wLDAuMDE5NDgsMC4wMDA5NzQsMC44OF0sWyJjb21tb25zZW5zZV9xYSIsImdwdC1vc3MtMTIwYiIsIkluY29uY2x1c2l2ZSBxdWFsaXR5IiwwLjA5Nzg5NTI1MjA4MDMsNTAsMCwwLjAsMC4wLDAuMCwwLDAsMzcsNSw3LDEsMC43NiwyNi42ODg5Nzc0NTE0LDEyLjAsMC4wMDkzMzgsMC4wMDAwNzc4MTY2NjY2NjcsMC44OF0sWyJnc204ayIsImdlbW1hLTItOWItaXQiLCJDb250cm9sbGVkIHBpbG90IiwwLjExMDEzMjE1ODU5LDUwMCwtNywwLjE0NzQ5MDksLTAuODM5ODQ3MDI0NjMzLC0wLjg1MjUwOTEsNTAsODUsMjkwLDEyOCw0NywzNSwwLjY1LDcuMzc5ODk2MzE2OTIsMi40LDAuMTI1OTEwMiwwLjAwNTI0NjI1ODMzMzMzLDAuNjc0XSxbImhlbGxhc3dhZyIsImdwdC1vc3MtMTIwYiIsIkluY29uY2x1c2l2ZSBxdWFsaXR5IiwwLjA5Nzg5NTI1MjA4MDMsNTAsMCwwLjAsMC4wLDAuMCwwLDAsMzYsNCw5LDEsMC43NCwzMS4zODYzMTgzMzAzLDE2LjAsMC4wMjUyNCwwLjAwMDE1Nzc1LDAuOV0sWyJodW1hbl9ldmFsIiwiZ3B0LW9zcy0xMjBiIiwiSW5jb25jbHVzaXZlIHF1YWxpdHkiLDAuMDMyMzA1NDMzMTg2NSwxNiwwLDAuMCwwLjAsMC4wLDAsMCwwLDE2LDAsMCwwLjAsMjAuNTkwNzIxNDIwODAwMDAxLDAuMCwwLjA3NDkyNSxudWxsLDAuMF0sWyJtYXRoIiwiZ3B0LW9zcy0xMjBiIiwiTm8gY2hlYXBlciBxdWFsaWZpZXIiLDAuMTA5ODg3NDIwNDYsNTAwLDAsMC4wLDAuMCwwLjAsMCwwLDI2OSwxNzcsMzksMTUsMC41NjgsOC44MjAxNzQyMjI2Miw0LjgsMC4wMTU1NzUsMC4wMDAzMjQ0NzkxNjY2NjcsMC42MTZdLFsibWJwcCIsImdwdC1vc3MtMTIwYiIsIk5vIGNoZWFwZXIgcXVhbGlmaWVyIiwwLjA4MjQ3Njc0OTg3NzYsNTAwLDAsMC4wLDAuMCwwLjAsMCwwLDI5OCwxNDAsNDgsMTQsMC42MjQsMTAuOTg3NDE0NTg4OSw2LjgsMC4wNDMwODI2LDAuMDAwNjMzNTY3NjQ3MDU5LDAuNjkyXSxbIm1tbHUiLCJncHQtb3NzLTEyMGIiLCJJbmNvbmNsdXNpdmUgcXVhbGl0eSIsMC4xMTAxMzIxNTg1OSw1MDAsMCwwLjAsMC4wLDAuMCwwLDAsMzUwLDc5LDUyLDE5LDAuNzM4LDExLjExMDk5Nzc2MTYsNi42LDAuMDI2MDU0MiwwLjAwMDM5NDc2MDYwNjA2MSwwLjgwNF0sWyJtbWx1X3BybyIsImdwdC1vc3MtMTIwYiIsIk5vIGNoZWFwZXIgcXVhbGlmaWVyIiwwLjAxNTQxODUwMjIwMjYsNTAwLDAsMC4wLDAuMCwwLjAsMCwwLDIzMiwxODksNTgsMjEsMC41MDYsMTIuMTE4MjE2MTM0OTAwMDAxLDcuNCwwLjAzNzk2LDAuMDAwNTEyOTcyOTcyOTczLDAuNThdLFsib3BlbmJvb2tfcWEiLCJncHQtb3NzLTEyMGIiLCJObyBjaGVhcGVyIHF1YWxpZmllciIsMC4xMTAxMzIxNTg1OSw1MDAsMCwwLjAsMC4wLDAuMCwwLDAsNDQ1LDE1LDI0LDE2LDAuOTIyLDUuMjE4MTYxMDkzMzcsMS42LDAuMDA5MjYwNiwwLjAwMDU3ODc4NzUsMC45MzhdXQ==", BinaryEncoding.Base64)),
-			    Data = #table(type table [task_name = text, model_name = text, reason = text, weight = nullable number, n = Int64.Type, loss_pp = Int64.Type, saving_k = nullable number, upper_pp = nullable number, downside_k = nullable number, regressions = Int64.Type, recoveries = Int64.Type, small_both_correct = Int64.Type, small_both_wrong = Int64.Type, small_regressions = Int64.Type, small_recoveries = Int64.Type, small_accuracy = nullable number, small_upper_pp = nullable number, small_loss_pp = nullable number, small_saving_k = nullable number, small_break_even = nullable number, reference = nullable number], Rows)
+			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiLCJncHQtb3NzLTEyMGIiLCJJbmNvbmNsdXNpdmUgcXVhbGl0eSIsMC4wMjU5NDIyNDE4MDEzLDEzLDAsMC4wLDAuMCwwLjAsMCwwLDAsMTMsMCwwLDAuMCwyNC43MDUyNjM4MDAwMDAwMDEsMC4wLDAuMDE2NDY5MjMwNzY5MixudWxsLDAuMCwiQUlNRSAyMDIwXHUyMDEzMjQiLCJHUFQtT1NTIDEyMEIiXSxbImFyY19jaGFsbGVuZ2UiLCJncHQtb3NzLTEyMGIiLCJJbmNvbmNsdXNpdmUgcXVhbGl0eSIsMC4xMDk4ODc0MjA0Niw1MDAsMCwwLjAsMC4wLDAuMCwwLDAsNDYxLDE0LDE5LDYsMC45MzQsNS40MjkxMTE4MTc3NCwyLjYsMC4wMTQyOTAyLDAuMDAwNTQ5NjIzMDc2OTIzLDAuOTYsIkFSQyBDaGFsbGVuZ2UiLCJHUFQtT1NTIDEyMEIiXSxbImJvb2xxIiwiZ3B0LW9zcy0xMjBiIiwiSW5jb25jbHVzaXZlIHF1YWxpdHkiLDAuMDk3ODk1MjUyMDgwMyw1MCwwLDAuMCwwLjAsMC4wLDAsMCw0Myw2LDEsMCwwLjg2LDEwLjY0Njk1NDU3MTEsMi4wLDAuMDE5NDgsMC4wMDA5NzQsMC44OCwiQm9vbFEiLCJHUFQtT1NTIDEyMEIiXSxbImNvbW1vbnNlbnNlX3FhIiwiZ3B0LW9zcy0xMjBiIiwiSW5jb25jbHVzaXZlIHF1YWxpdHkiLDAuMDk3ODk1MjUyMDgwMyw1MCwwLDAuMCwwLjAsMC4wLDAsMCwzNyw1LDcsMSwwLjc2LDI2LjY4ODk3NzQ1MTQsMTIuMCwwLjAwOTMzOCwwLjAwMDA3NzgxNjY2NjY2NywwLjg4LCJDb21tb25zZW5zZVFBIiwiR1BULU9TUyAxMjBCIl0sWyJnc204ayIsImdlbW1hLTItOWItaXQiLCJDb250cm9sbGVkIHBpbG90IiwwLjExMDEzMjE1ODU5LDUwMCwtNywwLjE0NzQ5MDksLTAuODM5ODQ3MDI0NjMzLC0wLjg1MjUwOTEsNTAsODUsMjkwLDEyOCw0NywzNSwwLjY1LDcuMzc5ODk2MzE2OTIsMi40LDAuMTI1OTEwMiwwLjAwNTI0NjI1ODMzMzMzLDAuNjc0LCJHU004SyIsIkdlbW1hIDIgOUIiXSxbImhlbGxhc3dhZyIsImdwdC1vc3MtMTIwYiIsIkluY29uY2x1c2l2ZSBxdWFsaXR5IiwwLjA5Nzg5NTI1MjA4MDMsNTAsMCwwLjAsMC4wLDAuMCwwLDAsMzYsNCw5LDEsMC43NCwzMS4zODYzMTgzMzAzLDE2LjAsMC4wMjUyNCwwLjAwMDE1Nzc1LDAuOSwiSGVsbGFTd2FnIiwiR1BULU9TUyAxMjBCIl0sWyJodW1hbl9ldmFsIiwiZ3B0LW9zcy0xMjBiIiwiSW5jb25jbHVzaXZlIHF1YWxpdHkiLDAuMDMyMzA1NDMzMTg2NSwxNiwwLDAuMCwwLjAsMC4wLDAsMCwwLDE2LDAsMCwwLjAsMjAuNTkwNzIxNDIwODAwMDAxLDAuMCwwLjA3NDkyNSxudWxsLDAuMCwiSHVtYW5FdmFsIiwiR1BULU9TUyAxMjBCIl0sWyJtYXRoIiwiZ3B0LW9zcy0xMjBiIiwiTm8gY2hlYXBlciBxdWFsaWZpZXIiLDAuMTA5ODg3NDIwNDYsNTAwLDAsMC4wLDAuMCwwLjAsMCwwLDI2OSwxNzcsMzksMTUsMC41NjgsOC44MjAxNzQyMjI2Miw0LjgsMC4wMTU1NzUsMC4wMDAzMjQ0NzkxNjY2NjcsMC42MTYsIk1BVEgiLCJHUFQtT1NTIDEyMEIiXSxbIm1icHAiLCJncHQtb3NzLTEyMGIiLCJObyBjaGVhcGVyIHF1YWxpZmllciIsMC4wODI0NzY3NDk4Nzc2LDUwMCwwLDAuMCwwLjAsMC4wLDAsMCwyOTgsMTQwLDQ4LDE0LDAuNjI0LDEwLjk4NzQxNDU4ODksNi44LDAuMDQzMDgyNiwwLjAwMDYzMzU2NzY0NzA1OSwwLjY5MiwiTUJQUCIsIkdQVC1PU1MgMTIwQiJdLFsibW1sdSIsImdwdC1vc3MtMTIwYiIsIkluY29uY2x1c2l2ZSBxdWFsaXR5IiwwLjExMDEzMjE1ODU5LDUwMCwwLDAuMCwwLjAsMC4wLDAsMCwzNTAsNzksNTIsMTksMC43MzgsMTEuMTEwOTk3NzYxNiw2LjYsMC4wMjYwNTQyLDAuMDAwMzk0NzYwNjA2MDYxLDAuODA0LCJNTUxVIiwiR1BULU9TUyAxMjBCIl0sWyJtbWx1X3BybyIsImdwdC1vc3MtMTIwYiIsIk5vIGNoZWFwZXIgcXVhbGlmaWVyIiwwLjAxNTQxODUwMjIwMjYsNTAwLDAsMC4wLDAuMCwwLjAsMCwwLDIzMiwxODksNTgsMjEsMC41MDYsMTIuMTE4MjE2MTM0OTAwMDAxLDcuNCwwLjAzNzk2LDAuMDAwNTEyOTcyOTcyOTczLDAuNTgsIk1NTFUgUHJvIiwiR1BULU9TUyAxMjBCIl0sWyJvcGVuYm9va19xYSIsImdwdC1vc3MtMTIwYiIsIk5vIGNoZWFwZXIgcXVhbGlmaWVyIiwwLjExMDEzMjE1ODU5LDUwMCwwLDAuMCwwLjAsMC4wLDAsMCw0NDUsMTUsMjQsMTYsMC45MjIsNS4yMTgxNjEwOTMzNywxLjYsMC4wMDkyNjA2LDAuMDAwNTc4Nzg3NSwwLjkzOCwiT3BlbkJvb2tRQSIsIkdQVC1PU1MgMTIwQiJdXQ==", BinaryEncoding.Base64)),
+			    Data = #table(type table [task_name = text, model_name = text, reason = text, weight = nullable number, n = Int64.Type, loss_pp = Int64.Type, saving_k = nullable number, upper_pp = nullable number, downside_k = nullable number, regressions = Int64.Type, recoveries = Int64.Type, small_both_correct = Int64.Type, small_both_wrong = Int64.Type, small_regressions = Int64.Type, small_recoveries = Int64.Type, small_accuracy = nullable number, small_upper_pp = nullable number, small_loss_pp = nullable number, small_saving_k = nullable number, small_break_even = nullable number, reference = nullable number, task = text, assignment = text], Rows)
 			in
 			    Data

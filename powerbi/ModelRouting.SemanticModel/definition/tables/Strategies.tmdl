@@ -1,35 +1,35 @@
 table 'Strategies'
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'USD per 1k' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[cost_k]), SUM('Strategies'[weight])))
+	measure 'USD per 1k' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[cost_k]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[cost_k]), SUM('Strategies'[weight])))
 		formatString: $0.00000;($0.00000);$0.00000
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Hit rate' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[accuracy]), SUM('Strategies'[weight])))
+	measure 'Hit rate' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[accuracy]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[accuracy]), SUM('Strategies'[weight])))
 		formatString: 0.00%
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Loss pp' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[loss_pp]), SUM('Strategies'[weight])))
+	measure 'Loss pp' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[loss_pp]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[loss_pp]), SUM('Strategies'[weight])))
 		formatString: 0.00
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Extra per 1k' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[extra_k]), SUM('Strategies'[weight])))
+	measure 'Extra per 1k' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[extra_k]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[extra_k]), SUM('Strategies'[weight])))
 		formatString: 0.00
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Saved per 1k' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[saving_k]), SUM('Strategies'[weight])))
+	measure 'Saved per 1k' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[saving_k]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[saving_k]), SUM('Strategies'[weight])))
 		formatString: $0.00000;($0.00000);$0.00000
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Downside' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[downside_k]), SUM('Strategies'[weight])))
+	measure 'Downside' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[downside_k]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[downside_k]), SUM('Strategies'[weight])))
 		formatString: $0.00000;($0.00000);$0.00000
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Gross rate' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[regressions_rate]), SUM('Strategies'[weight])))
+	measure 'Gross rate' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[regressions_rate]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[regressions_rate]), SUM('Strategies'[weight])))
 		formatString: 0.00%
 
 	/// Training mix within selected tasks for one strategy.
-	measure 'Recovered' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[recoveries_rate]), SUM('Strategies'[weight])))
+	measure 'Recovered' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[recoveries_rate]) = COUNTROWS('Strategies'), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[recoveries_rate]), SUM('Strategies'[weight])))
 		formatString: 0.00%
 
 	/// Matched requests per strategy.
@@ -48,11 +48,53 @@ table 'Strategies'
 	measure 'Limit pp' = IF(NOT ISFILTERED('Tolerance'[points]), 2, SELECTEDVALUE('Tolerance'[points]))
 		formatString: 0
 
-	/// Every included task must clear the selected upper loss limit.
-	measure 'Decision' = SWITCH(TRUE(), ISBLANK([Limit pp]) || ISBLANK([Requests]), "Unavailable", MAX('Strategies'[upper_pp]) > [Limit pp], "Above limit", [Saved per 1k] <= 0, "No saving", SELECTEDVALUE('Strategies'[arm]) = "Policy", "Pilot only", "Within limit")
+	/// Gain in points compared with GPT-OSS 120B.
+	measure 'Accuracy change' = IF(NOT ISBLANK([Loss pp]), -[Loss pp])
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
 
-	/// Report the frozen policy against the selected workload.
-	measure 'Readout' = VAR cash = CALCULATE([Saved per 1k], 'Strategies'[arm] = "Policy") RETURN SWITCH(TRUE(), ISBLANK(cash) || ISBLANK([Limit pp]), "Unavailable | select one limit", cash <= 0, "Keep 120B | no switch in this mix", "Pilot GSM8K only  |  save " & FORMAT(cash, "$0.00000") & " per 1,000")
+	/// Highest task-level 95% upper loss bound, in points.
+	measure 'Worst bound' = IF(HASONEVALUE('Strategies'[arm]) && COUNT('Strategies'[upper_pp]) = COUNTROWS('Strategies'), MAX('Strategies'[upper_pp]))
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
+
+	/// Tasks at the maximum upper loss bound, including ties.
+	measure 'Guardrail' = VAR bound = [Worst bound] RETURN IF(NOT ISBLANK(bound), CONCATENATEX(FILTER('Strategies','Strategies'[upper_pp] = bound), 'Strategies'[task], ", ", 'Strategies'[task], ASC))
+
+	/// Compare the highest individual task bound with the scenario limit. This does not refit the policy.
+	measure 'Decision' = SWITCH(TRUE(), ISBLANK([Requests]) || ISBLANK([Saved per 1k]) || ISBLANK([Worst bound]), "Unavailable", SELECTEDVALUE('Strategies'[arm]) = "120B", "Reference", ISBLANK([Limit pp]), "Choose one limit", [Worst bound] > [Limit pp], IF([Accuracy change] > 0, "Overall gain, task above limit", "Task above limit"), [Saved per 1k] < 0, "Higher spend", [Saved per 1k] = 0, "No saving", SELECTEDVALUE('Strategies'[arm]) = "Policy", "Controlled pilot", "Within limit")
+
+	/// Training weight assigned away from the reference.
+	measure 'Switched share' = IF(HASONEVALUE('Strategies'[arm]), DIVIDE(SUMX('Strategies', 'Strategies'[weight] * 'Strategies'[rerouted]), SUM('Strategies'[weight])))
+		formatString: 0.00%
+
+	/// Hold strategy fixed and retain the selected training mix.
+	measure 'Reference spend' = CALCULATE([USD per 1k], REMOVEFILTERS('Strategies'[strategy]), 'Strategies'[arm] = "120B")
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Hold strategy fixed and retain the selected training mix.
+	measure 'Policy spend' = CALCULATE([USD per 1k], REMOVEFILTERS('Strategies'[strategy]), 'Strategies'[arm] = "Policy")
+		formatString: $0.00000;($0.00000);$0.00000
+
+	/// Hold strategy fixed and retain the selected training mix.
+	measure 'Policy accuracy' = CALCULATE([Hit rate], REMOVEFILTERS('Strategies'[strategy]), 'Strategies'[arm] = "Policy")
+		formatString: 0.00%
+
+	/// Hold strategy fixed and retain the selected training mix.
+	measure 'Policy gain' = CALCULATE([Accuracy change], REMOVEFILTERS('Strategies'[strategy]), 'Strategies'[arm] = "Policy")
+		formatString: +0.00" pp";-0.00" pp";0.00" pp"
+
+	/// Hold strategy fixed and retain the selected training mix.
+	measure 'Rerouted share' = CALCULATE([Switched share], REMOVEFILTERS('Strategies'[strategy]), 'Strategies'[arm] = "Policy")
+		formatString: 0.00%
+
+	/// Hold strategy fixed and retain the selected training mix.
+	measure 'Policy verdict' = CALCULATE([Decision], REMOVEFILTERS('Strategies'[strategy]), 'Strategies'[arm] = "Policy")
+
+	/// Relative change from weighted costs, never the mean of task percentages.
+	measure 'Spend reduction' = VAR baseCost = [Reference spend] VAR routeCost = [Policy spend] RETURN IF(baseCost > 0 && NOT ISBLANK(routeCost), DIVIDE(baseCost - routeCost, baseCost))
+		formatString: 0.00%
+
+	/// Use the decision table guardrail and the fixed policy costs.
+	measure 'Readout' = VAR verdict = [Policy verdict] VAR cash = [Reference spend] - [Policy spend] RETURN SWITCH(TRUE(), ISBLANK([Reference spend]) || ISBLANK([Policy spend]), "No matching workload", ISBLANK([Limit pp]), "Select one loss limit", verdict = "Controlled pilot", "Pilot Gemma on GSM8K only   ·   Estimated saving " & FORMAT(cash, "$0.00000") & " per 1,000", verdict = "No saving", "Keep GPT-OSS 120B   ·   No saving for this mix", "Keep GPT-OSS 120B   ·   " & verdict)
 
 	column 'task_name'
 		dataType: string
@@ -63,6 +105,21 @@ table 'Strategies'
 		dataType: string
 		summarizeBy: none
 		sourceColumn: arm
+
+	column 'task'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: task
+
+	column 'strategy'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: strategy
+
+	column 'rerouted'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: rerouted
 
 	column 'weight'
 		dataType: double
@@ -129,7 +186,7 @@ table 'Strategies'
 		source =
 			let
 			    // Decode the pinned aggregate snapshot into typed rows.
-			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiLCIxMjBCIiwwLjAyNTk0MjI0MTgwMTMsMTMsMTMsMC4wMjQ3MDM4NDYxNTM4LDAuMCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImFyY19jaGFsbGVuZ2UiLCIxMjBCIiwwLjEwOTg4NzQyMDQ2LDUwMCw1MDAsMC4wMjAxMjA3LDAuOTYsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJib29scSIsIjEyMEIiLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjAyOTIyLDAuODgsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJjb21tb25zZW5zZV9xYSIsIjEyMEIiLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjAxMzk0NywwLjg4LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiZ3NtOGsiLCIxMjBCIiwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4xNzE5MzkzLDAuNjc0LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiaGVsbGFzd2FnIiwiMTIwQiIsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDM3Njk4LDAuOSwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImh1bWFuX2V2YWwiLCIxMjBCIiwwLjAzMjMwNTQzMzE4NjUsMTYsMTYsMC4xMDM0ODEyNSwwLjAsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtYXRoIiwiMTIwQiIsMC4xMDk4ODc0MjA0Niw1MDAsNTAwLDAuMDIxNDUzOSwwLjYxNiwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm1icHAiLCIxMjBCIiwwLjA4MjQ3Njc0OTg3NzYsNTAwLDUwMCwwLjA2MTkyMzMsMC42OTIsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtbWx1IiwiMTIwQiIsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuMDM0NDk2MSwwLjgwNCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm1tbHVfcHJvIiwiMTIwQiIsMC4wMTU0MTg1MDIyMDI2LDUwMCw1MDAsMC4wNTA5NTYyLDAuNTgsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJvcGVuYm9va19xYSIsIjEyMEIiLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjAxMzc2OTEsMC45MzgsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJhaW1lXzIwMjBfMjAyNCIsIjIwQiIsMC4wMjU5NDIyNDE4MDEzLDEzLDEzLDAuMDA4MjM0NjE1Mzg0NjIsMC4wLDAuMCwyNC43MDUyNjM4MDAwMDAwMDEsMCwwLjAxNjQ2OTIzMDc2OTIsMC4wLDAuMCwwLjAxNjQ2OTIzMDc2OTJdLFsiYXJjX2NoYWxsZW5nZSIsIjIwQiIsMC4xMDk4ODc0MjA0Niw1MDAsNTAwLDAuMDA1ODMwNSwwLjkzNCwyLjYsNS40MjkxMTE4MTc3NCwyNiwwLjAxNDI5MDIsMC4wMzgsMC4wMTIsLTAuMzY1NzA5OF0sWyJib29scSIsIjIwQiIsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDA5NzQsMC44NiwyLjAsMTAuNjQ2OTU0NTcxMSwyMCwwLjAxOTQ4LDAuMDIsMC4wLC0wLjE4MDUyXSxbImNvbW1vbnNlbnNlX3FhIiwiMjBCIiwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4wMDQ2MDksMC43NiwxMi4wLDI2LjY4ODk3NzQ1MTQsMTIwLDAuMDA5MzM4LDAuMTQsMC4wMiwtMS4zOTA2NjJdLFsiZ3NtOGsiLCIyMEIiLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjA0NjAyOTEsMC42NSwyLjQsNy4zNzk4OTYzMTY5MiwyNCwwLjEyNTkxMDIsMC4wOTQsMC4wNywtMC44MTQwODk4XSxbImhlbGxhc3dhZyIsIjIwQiIsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDEyNDU4LDAuNzQsMTYuMCwzMS4zODYzMTgzMzAzLDE2MCwwLjAyNTI0LDAuMTgsMC4wMiwtMS43NzQ3Nl0sWyJodW1hbl9ldmFsIiwiMjBCIiwwLjAzMjMwNTQzMzE4NjUsMTYsMTYsMC4wMjg1NTYyNSwwLjAsMC4wLDIwLjU5MDcyMTQyMDgwMDAwMSwwLDAuMDc0OTI1LDAuMCwwLjAsMC4wNzQ5MjVdLFsibWF0aCIsIjIwQiIsMC4xMDk4ODc0MjA0Niw1MDAsNTAwLDAuMDA1ODc4OSwwLjU2OCw0LjgsOC44MjAxNzQyMjI2Miw0OCwwLjAxNTU3NSwwLjA3OCwwLjAzLC0wLjc2NDQyNV0sWyJtYnBwIiwiMjBCIiwwLjA4MjQ3Njc0OTg3NzYsNTAwLDUwMCwwLjAxODg0MDcsMC42MjQsNi44LDEwLjk4NzQxNDU4ODksNjgsMC4wNDMwODI2LDAuMDk2LDAuMDI4LC0wLjkxNjkxNzRdLFsibW1sdSIsIjIwQiIsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuMDA4NDQxOSwwLjczOCw2LjYsMTEuMTEwOTk3NzYxNiw2NiwwLjAyNjA1NDIsMC4xMDQsMC4wMzgsLTEuMDEzOTQ1OF0sWyJtbWx1X3BybyIsIjIwQiIsMC4wMTU0MTg1MDIyMDI2LDUwMCw1MDAsMC4wMTI5OTYyLDAuNTA2LDcuNCwxMi4xMTgyMTYxMzQ5MDAwMDEsNzQsMC4wMzc5NiwwLjExNiwwLjA0MiwtMS4xMjIwNF0sWyJvcGVuYm9va19xYSIsIjIwQiIsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuMDA0NTA4NSwwLjkyMiwxLjYsNS4yMTgxNjEwOTMzNywxNiwwLjAwOTI2MDYsMC4wNDgsMC4wMzIsLTAuNDcwNzM5NF0sWyJhaW1lXzIwMjBfMjAyNCIsIlBvbGljeSIsMC4wMjU5NDIyNDE4MDEzLDEzLDEzLDAuMDI0NzAzODQ2MTUzOCwwLjAsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJhcmNfY2hhbGxlbmdlIiwiUG9saWN5IiwwLjEwOTg4NzQyMDQ2LDUwMCw1MDAsMC4wMjAxMjA3LDAuOTYsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJib29scSIsIlBvbGljeSIsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDI5MjIsMC44OCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImNvbW1vbnNlbnNlX3FhIiwiUG9saWN5IiwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4wMTM5NDcsMC44OCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImdzbThrIiwiUG9saWN5IiwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4wMjQ0NDg0LDAuNzQ0LC03LjAsLTAuODM5ODQ3MDI0NjMzLC03MCwwLjE0NzQ5MDksMC4xLDAuMTcsLTAuODUyNTA5MV0sWyJoZWxsYXN3YWciLCJQb2xpY3kiLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjAzNzY5OCwwLjksMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJodW1hbl9ldmFsIiwiUG9saWN5IiwwLjAzMjMwNTQzMzE4NjUsMTYsMTYsMC4xMDM0ODEyNSwwLjAsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtYXRoIiwiUG9saWN5IiwwLjEwOTg4NzQyMDQ2LDUwMCw1MDAsMC4wMjE0NTM5LDAuNjE2LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsibWJwcCIsIlBvbGljeSIsMC4wODI0NzY3NDk4Nzc2LDUwMCw1MDAsMC4wNjE5MjMzLDAuNjkyLDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsibW1sdSIsIlBvbGljeSIsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuMDM0NDk2MSwwLjgwNCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm1tbHVfcHJvIiwiUG9saWN5IiwwLjAxNTQxODUwMjIwMjYsNTAwLDUwMCwwLjA1MDk1NjIsMC41OCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm9wZW5ib29rX3FhIiwiUG9saWN5IiwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4wMTM3NjkxLDAuOTM4LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiYWltZV8yMDIwXzIwMjQiLCJRdWFsaXR5IiwwLjAyNTk0MjI0MTgwMTMsMTMsMTMsMC44NzM0NjE1Mzg0NjIsMC4wLDAuMCwyNC43MDUyNjM4MDAwMDAwMDEsMCwtMC44NDg3NTc2OTIzMDgsMC4wLDAuMCwtMC44NDg3NTc2OTIzMDhdLFsiYXJjX2NoYWxsZW5nZSIsIlF1YWxpdHkiLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjQyMTU1LDAuOTY0LC0wLjQsMi4yODYxNDE5NzQ3MywtNCwtMC40MDE0MjkzLDAuMDE4LDAuMDIyLC0wLjU4MTQyOTNdLFsiYm9vbHEiLCJRdWFsaXR5IiwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4zNDA3MjUsMC44NCw0LjAsMTMuNzEzNzYyNTYwMzk5OTk5LDQwLC0wLjMxMTUwNSwwLjA0LDAuMCwtMC43MTE1MDVdLFsiY29tbW9uc2Vuc2VfcWEiLCJRdWFsaXR5IiwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4zNjI1NSwwLjg2LDIuMCwxOS41OTA3NDAyNzc5LDIwLC0wLjM0ODYwMywwLjEsMC4wOCwtMS4zNDg2MDNdLFsiZ3NtOGsiLCJRdWFsaXR5IiwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4zMzc4NjUsMC44MiwtMTQuNiwtOC43Mjc4NzQ3NjcwOTk5OTksLTE0NiwtMC4xNjU5MjU3LDAuMDU4LDAuMjA0LC0wLjc0NTkyNTddLFsiaGVsbGFzd2FnIiwiUXVhbGl0eSIsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuNTg2ODI1LDAuOSwwLjAsMTUuMjkzMzM1ODc2OCwwLC0wLjU0OTEyNywwLjA2LDAuMDYsLTEuMTQ5MTI3XSxbImh1bWFuX2V2YWwiLCJRdWFsaXR5IiwwLjAzMjMwNTQzMzE4NjUsMTYsMTYsMC4zNzQ3NjU2MjUsMC4wLDAuMCwyMC41OTA3MjE0MjA4MDAwMDEsMCwtMC4yNzEyODQzNzUsMC4wLDAuMCwtMC4yNzEyODQzNzVdLFsibWF0aCIsIlF1YWxpdHkiLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjU3MDkzNzUsMC42NzgsLTYuMiwtMS4xNjc0NDg2NzU4OSwtNjIsLTAuNTQ5NDgzNiwwLjA1NCwwLjExNiwtMS4wODk0ODM2XSxbIm1icHAiLCJRdWFsaXR5IiwwLjA4MjQ3Njc0OTg3NzYsNTAwLDUwMCwwLjMwMTg2MjUsMC43MSwtMS44LDIuOTY2NTE2MzgxNTMsLTE4LC0wLjIzOTkzOTIsMC4wNjQsMC4wODIsLTAuODc5OTM5Ml0sWyJtbWx1IiwiUXVhbGl0eSIsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuNTAxMTAyNSwwLjg3LC02LjYsLTEuNjM0NDMzMzYwMzQsLTY2LC0wLjQ2NjYwNjQsMC4wNSwwLjExNiwtMC45NjY2MDY0XSxbIm1tbHVfcHJvIiwiUXVhbGl0eSIsMC4wMTU0MTg1MDIyMDI2LDUwMCw1MDAsMC43Mzc4Njc1LDAuNzQsLTE2LjAsLTEwLjQxNzA5MzA3MTgsLTE2MCwtMC42ODY5MTEzLDAuMDQyLDAuMjAyLC0xLjEwNjkxMTNdLFsib3BlbmJvb2tfcWEiLCJRdWFsaXR5IiwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4zNDc5ODUsMC45NDgsLTEuMCwyLjM1MDI1NTYxODUyLC0xMCwtMC4zMzQyMTU5LDAuMDI4LDAuMDM4LC0wLjYxNDIxNTldXQ==", BinaryEncoding.Base64)),
-			    Data = #table(type table [task_name = text, arm = text, weight = nullable number, n = Int64.Type, eligible = Int64.Type, cost_k = nullable number, accuracy = nullable number, loss_pp = nullable number, upper_pp = nullable number, extra_k = Int64.Type, saving_k = nullable number, regressions_rate = nullable number, recoveries_rate = nullable number, downside_k = nullable number], Rows)
+			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiLCIxMjBCIiwiQUlNRSAyMDIwXHUyMDEzMjQiLCJHUFQtT1NTIDEyMEIiLDAsMC4wMjU5NDIyNDE4MDEzLDEzLDEzLDAuMDI0NzAzODQ2MTUzOCwwLjAsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJhcmNfY2hhbGxlbmdlIiwiMTIwQiIsIkFSQyBDaGFsbGVuZ2UiLCJHUFQtT1NTIDEyMEIiLDAsMC4xMDk4ODc0MjA0Niw1MDAsNTAwLDAuMDIwMTIwNywwLjk2LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiYm9vbHEiLCIxMjBCIiwiQm9vbFEiLCJHUFQtT1NTIDEyMEIiLDAsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDI5MjIsMC44OCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImNvbW1vbnNlbnNlX3FhIiwiMTIwQiIsIkNvbW1vbnNlbnNlUUEiLCJHUFQtT1NTIDEyMEIiLDAsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDEzOTQ3LDAuODgsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJnc204ayIsIjEyMEIiLCJHU004SyIsIkdQVC1PU1MgMTIwQiIsMCwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4xNzE5MzkzLDAuNjc0LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiaGVsbGFzd2FnIiwiMTIwQiIsIkhlbGxhU3dhZyIsIkdQVC1PU1MgMTIwQiIsMCwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4wMzc2OTgsMC45LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiaHVtYW5fZXZhbCIsIjEyMEIiLCJIdW1hbkV2YWwiLCJHUFQtT1NTIDEyMEIiLDAsMC4wMzIzMDU0MzMxODY1LDE2LDE2LDAuMTAzNDgxMjUsMC4wLDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsibWF0aCIsIjEyMEIiLCJNQVRIIiwiR1BULU9TUyAxMjBCIiwwLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjAyMTQ1MzksMC42MTYsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtYnBwIiwiMTIwQiIsIk1CUFAiLCJHUFQtT1NTIDEyMEIiLDAsMC4wODI0NzY3NDk4Nzc2LDUwMCw1MDAsMC4wNjE5MjMzLDAuNjkyLDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsibW1sdSIsIjEyMEIiLCJNTUxVIiwiR1BULU9TUyAxMjBCIiwwLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjAzNDQ5NjEsMC44MDQsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtbWx1X3BybyIsIjEyMEIiLCJNTUxVIFBybyIsIkdQVC1PU1MgMTIwQiIsMCwwLjAxNTQxODUwMjIwMjYsNTAwLDUwMCwwLjA1MDk1NjIsMC41OCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm9wZW5ib29rX3FhIiwiMTIwQiIsIk9wZW5Cb29rUUEiLCJHUFQtT1NTIDEyMEIiLDAsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuMDEzNzY5MSwwLjkzOCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImFpbWVfMjAyMF8yMDI0IiwiMjBCIiwiQUlNRSAyMDIwXHUyMDEzMjQiLCJHUFQtT1NTIDIwQiIsMSwwLjAyNTk0MjI0MTgwMTMsMTMsMTMsMC4wMDgyMzQ2MTUzODQ2MiwwLjAsMC4wLDI0LjcwNTI2MzgwMDAwMDAwMSwwLDAuMDE2NDY5MjMwNzY5MiwwLjAsMC4wLDAuMDE2NDY5MjMwNzY5Ml0sWyJhcmNfY2hhbGxlbmdlIiwiMjBCIiwiQVJDIENoYWxsZW5nZSIsIkdQVC1PU1MgMjBCIiwxLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjAwNTgzMDUsMC45MzQsMi42LDUuNDI5MTExODE3NzQsMjYsMC4wMTQyOTAyLDAuMDM4LDAuMDEyLC0wLjM2NTcwOThdLFsiYm9vbHEiLCIyMEIiLCJCb29sUSIsIkdQVC1PU1MgMjBCIiwxLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjAwOTc0LDAuODYsMi4wLDEwLjY0Njk1NDU3MTEsMjAsMC4wMTk0OCwwLjAyLDAuMCwtMC4xODA1Ml0sWyJjb21tb25zZW5zZV9xYSIsIjIwQiIsIkNvbW1vbnNlbnNlUUEiLCJHUFQtT1NTIDIwQiIsMSwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4wMDQ2MDksMC43NiwxMi4wLDI2LjY4ODk3NzQ1MTQsMTIwLDAuMDA5MzM4LDAuMTQsMC4wMiwtMS4zOTA2NjJdLFsiZ3NtOGsiLCIyMEIiLCJHU004SyIsIkdQVC1PU1MgMjBCIiwxLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjA0NjAyOTEsMC42NSwyLjQsNy4zNzk4OTYzMTY5MiwyNCwwLjEyNTkxMDIsMC4wOTQsMC4wNywtMC44MTQwODk4XSxbImhlbGxhc3dhZyIsIjIwQiIsIkhlbGxhU3dhZyIsIkdQVC1PU1MgMjBCIiwxLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjAxMjQ1OCwwLjc0LDE2LjAsMzEuMzg2MzE4MzMwMywxNjAsMC4wMjUyNCwwLjE4LDAuMDIsLTEuNzc0NzZdLFsiaHVtYW5fZXZhbCIsIjIwQiIsIkh1bWFuRXZhbCIsIkdQVC1PU1MgMjBCIiwxLDAuMDMyMzA1NDMzMTg2NSwxNiwxNiwwLjAyODU1NjI1LDAuMCwwLjAsMjAuNTkwNzIxNDIwODAwMDAxLDAsMC4wNzQ5MjUsMC4wLDAuMCwwLjA3NDkyNV0sWyJtYXRoIiwiMjBCIiwiTUFUSCIsIkdQVC1PU1MgMjBCIiwxLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjAwNTg3ODksMC41NjgsNC44LDguODIwMTc0MjIyNjIsNDgsMC4wMTU1NzUsMC4wNzgsMC4wMywtMC43NjQ0MjVdLFsibWJwcCIsIjIwQiIsIk1CUFAiLCJHUFQtT1NTIDIwQiIsMSwwLjA4MjQ3Njc0OTg3NzYsNTAwLDUwMCwwLjAxODg0MDcsMC42MjQsNi44LDEwLjk4NzQxNDU4ODksNjgsMC4wNDMwODI2LDAuMDk2LDAuMDI4LC0wLjkxNjkxNzRdLFsibW1sdSIsIjIwQiIsIk1NTFUiLCJHUFQtT1NTIDIwQiIsMSwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4wMDg0NDE5LDAuNzM4LDYuNiwxMS4xMTA5OTc3NjE2LDY2LDAuMDI2MDU0MiwwLjEwNCwwLjAzOCwtMS4wMTM5NDU4XSxbIm1tbHVfcHJvIiwiMjBCIiwiTU1MVSBQcm8iLCJHUFQtT1NTIDIwQiIsMSwwLjAxNTQxODUwMjIwMjYsNTAwLDUwMCwwLjAxMjk5NjIsMC41MDYsNy40LDEyLjExODIxNjEzNDkwMDAwMSw3NCwwLjAzNzk2LDAuMTE2LDAuMDQyLC0xLjEyMjA0XSxbIm9wZW5ib29rX3FhIiwiMjBCIiwiT3BlbkJvb2tRQSIsIkdQVC1PU1MgMjBCIiwxLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjAwNDUwODUsMC45MjIsMS42LDUuMjE4MTYxMDkzMzcsMTYsMC4wMDkyNjA2LDAuMDQ4LDAuMDMyLC0wLjQ3MDczOTRdLFsiYWltZV8yMDIwXzIwMjQiLCJQb2xpY3kiLCJBSU1FIDIwMjBcdTIwMTMyNCIsIkZyb3plbiBwb2xpY3kiLDAsMC4wMjU5NDIyNDE4MDEzLDEzLDEzLDAuMDI0NzAzODQ2MTUzOCwwLjAsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJhcmNfY2hhbGxlbmdlIiwiUG9saWN5IiwiQVJDIENoYWxsZW5nZSIsIkZyb3plbiBwb2xpY3kiLDAsMC4xMDk4ODc0MjA0Niw1MDAsNTAwLDAuMDIwMTIwNywwLjk2LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiYm9vbHEiLCJQb2xpY3kiLCJCb29sUSIsIkZyb3plbiBwb2xpY3kiLDAsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDI5MjIsMC44OCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbImNvbW1vbnNlbnNlX3FhIiwiUG9saWN5IiwiQ29tbW9uc2Vuc2VRQSIsIkZyb3plbiBwb2xpY3kiLDAsMC4wOTc4OTUyNTIwODAzLDUwLDUwLDAuMDEzOTQ3LDAuODgsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJnc204ayIsIlBvbGljeSIsIkdTTThLIiwiRnJvemVuIHBvbGljeSIsMSwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4wMjQ0NDg0LDAuNzQ0LC03LjAsLTAuODM5ODQ3MDI0NjMzLC03MCwwLjE0NzQ5MDksMC4xLDAuMTcsLTAuODUyNTA5MV0sWyJoZWxsYXN3YWciLCJQb2xpY3kiLCJIZWxsYVN3YWciLCJGcm96ZW4gcG9saWN5IiwwLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjAzNzY5OCwwLjksMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJodW1hbl9ldmFsIiwiUG9saWN5IiwiSHVtYW5FdmFsIiwiRnJvemVuIHBvbGljeSIsMCwwLjAzMjMwNTQzMzE4NjUsMTYsMTYsMC4xMDM0ODEyNSwwLjAsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtYXRoIiwiUG9saWN5IiwiTUFUSCIsIkZyb3plbiBwb2xpY3kiLDAsMC4xMDk4ODc0MjA0Niw1MDAsNTAwLDAuMDIxNDUzOSwwLjYxNiwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm1icHAiLCJQb2xpY3kiLCJNQlBQIiwiRnJvemVuIHBvbGljeSIsMCwwLjA4MjQ3Njc0OTg3NzYsNTAwLDUwMCwwLjA2MTkyMzMsMC42OTIsMC4wLDAuMCwwLDAuMCwwLjAsMC4wLDAuMF0sWyJtbWx1IiwiUG9saWN5IiwiTU1MVSIsIkZyb3plbiBwb2xpY3kiLDAsMC4xMTAxMzIxNTg1OSw1MDAsNTAwLDAuMDM0NDk2MSwwLjgwNCwwLjAsMC4wLDAsMC4wLDAuMCwwLjAsMC4wXSxbIm1tbHVfcHJvIiwiUG9saWN5IiwiTU1MVSBQcm8iLCJGcm96ZW4gcG9saWN5IiwwLDAuMDE1NDE4NTAyMjAyNiw1MDAsNTAwLDAuMDUwOTU2MiwwLjU4LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsib3BlbmJvb2tfcWEiLCJQb2xpY3kiLCJPcGVuQm9va1FBIiwiRnJvemVuIHBvbGljeSIsMCwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC4wMTM3NjkxLDAuOTM4LDAuMCwwLjAsMCwwLjAsMC4wLDAuMCwwLjBdLFsiYWltZV8yMDIwXzIwMjQiLCJRdWFsaXR5IiwiQUlNRSAyMDIwXHUyMDEzMjQiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMDI1OTQyMjQxODAxMywxMywxMywwLjg3MzQ2MTUzODQ2MiwwLjAsMC4wLDI0LjcwNTI2MzgwMDAwMDAwMSwwLC0wLjg0ODc1NzY5MjMwOCwwLjAsMC4wLC0wLjg0ODc1NzY5MjMwOF0sWyJhcmNfY2hhbGxlbmdlIiwiUXVhbGl0eSIsIkFSQyBDaGFsbGVuZ2UiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjQyMTU1LDAuOTY0LC0wLjQsMi4yODYxNDE5NzQ3MywtNCwtMC40MDE0MjkzLDAuMDE4LDAuMDIyLC0wLjU4MTQyOTNdLFsiYm9vbHEiLCJRdWFsaXR5IiwiQm9vbFEiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMDk3ODk1MjUyMDgwMyw1MCw1MCwwLjM0MDcyNSwwLjg0LDQuMCwxMy43MTM3NjI1NjAzOTk5OTksNDAsLTAuMzExNTA1LDAuMDQsMC4wLC0wLjcxMTUwNV0sWyJjb21tb25zZW5zZV9xYSIsIlF1YWxpdHkiLCJDb21tb25zZW5zZVFBIiwiQ29naXRvIHYyLjEgNjcxQiIsMSwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC4zNjI1NSwwLjg2LDIuMCwxOS41OTA3NDAyNzc5LDIwLC0wLjM0ODYwMywwLjEsMC4wOCwtMS4zNDg2MDNdLFsiZ3NtOGsiLCJRdWFsaXR5IiwiR1NNOEsiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjMzNzg2NSwwLjgyLC0xNC42LC04LjcyNzg3NDc2NzA5OTk5OSwtMTQ2LC0wLjE2NTkyNTcsMC4wNTgsMC4yMDQsLTAuNzQ1OTI1N10sWyJoZWxsYXN3YWciLCJRdWFsaXR5IiwiSGVsbGFTd2FnIiwiQ29naXRvIHYyLjEgNjcxQiIsMSwwLjA5Nzg5NTI1MjA4MDMsNTAsNTAsMC41ODY4MjUsMC45LDAuMCwxNS4yOTMzMzU4NzY4LDAsLTAuNTQ5MTI3LDAuMDYsMC4wNiwtMS4xNDkxMjddLFsiaHVtYW5fZXZhbCIsIlF1YWxpdHkiLCJIdW1hbkV2YWwiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMDMyMzA1NDMzMTg2NSwxNiwxNiwwLjM3NDc2NTYyNSwwLjAsMC4wLDIwLjU5MDcyMTQyMDgwMDAwMSwwLC0wLjI3MTI4NDM3NSwwLjAsMC4wLC0wLjI3MTI4NDM3NV0sWyJtYXRoIiwiUXVhbGl0eSIsIk1BVEgiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMTA5ODg3NDIwNDYsNTAwLDUwMCwwLjU3MDkzNzUsMC42NzgsLTYuMiwtMS4xNjc0NDg2NzU4OSwtNjIsLTAuNTQ5NDgzNiwwLjA1NCwwLjExNiwtMS4wODk0ODM2XSxbIm1icHAiLCJRdWFsaXR5IiwiTUJQUCIsIkNvZ2l0byB2Mi4xIDY3MUIiLDEsMC4wODI0NzY3NDk4Nzc2LDUwMCw1MDAsMC4zMDE4NjI1LDAuNzEsLTEuOCwyLjk2NjUxNjM4MTUzLC0xOCwtMC4yMzk5MzkyLDAuMDY0LDAuMDgyLC0wLjg3OTkzOTJdLFsibW1sdSIsIlF1YWxpdHkiLCJNTUxVIiwiQ29naXRvIHYyLjEgNjcxQiIsMSwwLjExMDEzMjE1ODU5LDUwMCw1MDAsMC41MDExMDI1LDAuODcsLTYuNiwtMS42MzQ0MzMzNjAzNCwtNjYsLTAuNDY2NjA2NCwwLjA1LDAuMTE2LC0wLjk2NjYwNjRdLFsibW1sdV9wcm8iLCJRdWFsaXR5IiwiTU1MVSBQcm8iLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMDE1NDE4NTAyMjAyNiw1MDAsNTAwLDAuNzM3ODY3NSwwLjc0LC0xNi4wLC0xMC40MTcwOTMwNzE4LC0xNjAsLTAuNjg2OTExMywwLjA0MiwwLjIwMiwtMS4xMDY5MTEzXSxbIm9wZW5ib29rX3FhIiwiUXVhbGl0eSIsIk9wZW5Cb29rUUEiLCJDb2dpdG8gdjIuMSA2NzFCIiwxLDAuMTEwMTMyMTU4NTksNTAwLDUwMCwwLjM0Nzk4NSwwLjk0OCwtMS4wLDIuMzUwMjU1NjE4NTIsLTEwLC0wLjMzNDIxNTksMC4wMjgsMC4wMzgsLTAuNjE0MjE1OV1d", BinaryEncoding.Base64)),
+			    Data = #table(type table [task_name = text, arm = text, task = text, strategy = text, rerouted = Int64.Type, weight = nullable number, n = Int64.Type, eligible = Int64.Type, cost_k = nullable number, accuracy = nullable number, loss_pp = nullable number, upper_pp = nullable number, extra_k = Int64.Type, saving_k = nullable number, regressions_rate = nullable number, recoveries_rate = nullable number, downside_k = nullable number], Rows)
 			in
 			    Data
