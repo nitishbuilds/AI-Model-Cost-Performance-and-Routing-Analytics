@@ -1,0 +1,16 @@
+table 'Focus'
+
+	column 'task_name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: task_name
+
+	partition 'Focus' = m
+		mode: import
+		source =
+			let
+			    // Decode the pinned aggregate snapshot into typed rows.
+			    Rows = Json.Document(Binary.FromText("W1siYWltZV8yMDIwXzIwMjQiXSxbImFyY19jaGFsbGVuZ2UiXSxbImJvb2xxIl0sWyJjb21tb25zZW5zZV9xYSJdLFsiZ3NtOGsiXSxbImhlbGxhc3dhZyJdLFsiaHVtYW5fZXZhbCJdLFsibWF0aCJdLFsibWJwcCJdLFsibW1sdSJdLFsibW1sdV9wcm8iXSxbIm9wZW5ib29rX3FhIl1d", BinaryEncoding.Base64)),
+			    Data = #table(type table [task_name = text], Rows)
+			in
+			    Data

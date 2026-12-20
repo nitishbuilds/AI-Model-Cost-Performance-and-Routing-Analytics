@@ -1,0 +1,19 @@
+{
+  "name": "Research",
+  "dataColors": [
+    "#24539B",
+    "#B34B25",
+    "#586574",
+    "#20242B",
+    "#DADDE1"
+  ],
+  "background": "#FCFBF7",
+  "foreground": "#20242B",
+  "tableAccent": "#24539B",
+  "good": "#24539B",
+  "neutral": "#586574",
+  "bad": "#B34B25",
+  "maximum": "#24539B",
+  "minimum": "#B34B25",
+  "center": "#DADDE1"
+}
